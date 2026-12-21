@@ -1029,7 +1029,7 @@ dat_all <- rbind(simulations_wo_T1E, simulations_w_T1E)
 dat <- distinct(dat_all) %>% # Everything should already be distinct but just in case
     mutate(is_cor_OK = ((total - alpha) / k_selected)^2 <= sigmag2 * sigmad2,
            MP = (total - alpha) / total,
-           SE_MP = alpha^2/total^2 * (SE_alpha^2/alpha^2 + SE_total^2/total^2),
+           SE_MP = sqrt(alpha^2/total^2 * (SE_alpha^2/alpha^2 + SE_total^2/total^2)),
            P_MP = 2 * pnorm(-abs(MP / SE_MP)),
            SE_MP_naive = alpha^2/total^2 * (SE_alpha_naive^2/alpha^2 + SE_total_naive^2/total^2),
            P_MP_naive = 2 * pnorm(-abs(MP / SE_MP_naive)),
