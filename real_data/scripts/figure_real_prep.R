@@ -58,7 +58,7 @@ forest_data <- function(mediators = "Lotta_et_al_2021", mediator_pval_threshold_
         filter(method %in% c("naive", "integrated_fixed_contained")) %>%
         mutate(SE_total = ifelse(is.na(SE_total), SE_total_naive, SE_total),
                SE_alpha = ifelse(is.na(SE_alpha), SE_alpha_naive, SE_alpha),
-               SE_MP = alpha^2/total^2 * (SE_alpha^2/alpha^2 + SE_total^2/total^2),
+               SE_MP = sqrt(alpha^2/total^2 * (SE_alpha^2/alpha^2 + SE_total^2/total^2)),
                P_MP = 2 * pnorm(-abs(MP / SE_MP)),
                MP_lower = MP - 1.96*SE_MP,
                MP_upper = MP + 1.96*SE_MP,
