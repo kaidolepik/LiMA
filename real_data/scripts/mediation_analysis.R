@@ -48,8 +48,9 @@ colnames(mediation_results)[grepl("delta", colnames(mediation_results))] <- past
 if (mediation_results$input_status != 1) {
     mediation_results <- mediation_results %>%
         mutate_at(c("total", "alpha", "SE_total", "SE_alpha"), as.numeric) %>%
-        mutate(MP = (total - alpha) / total,
-               SE_MP = sqrt(alpha^2/total^2 * (SE_alpha^2/alpha^2 + SE_total^2/total^2)),
+        mutate(cov_total_alpha = if (args$mediation_method %in% c("naive", "naive_zero")) as.numeric(cor_total_alpha) * SE_total * SE_alpha else SE_alpha^2,
+               MP = (total - alpha) / total,
+               SE_MP = sqrt(alpha^2/total^2 * (SE_alpha^2/alpha^2 + SE_total^2/total^2 - 2*cov_total_alpha/(alpha*total))),
                P_MP = 2 * pnorm(-abs(MP / SE_MP)))
 }
 

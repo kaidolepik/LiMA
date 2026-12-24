@@ -537,8 +537,13 @@ naive_approach <- function(beta_hat, beta_med_hat, C_hat, B_hat, c_hat, b_hat, v
     alpha <- ivw_mvmr_results$beta[1]
     delta <- ivw_mvmr_results$beta[-1]
     
+    w_total <- c(beta_hat / var_c_hat, rep(0, length(b_hat))) / sum(beta_hat^2 / var_c_hat)
+    w_alpha <- (G / var_g) %*% solve(t(G) %*% (G / var_g))[, 1]
+    cor_total_alpha <- sum(w_total * w_alpha * var_g) / sqrt(sum(w_total^2 * var_g) * sum(w_alpha^2 * var_g))
+    
     list(total=total, alpha=alpha, gamma=gamma, delta=delta, 
          SE_total=ivw_mr_result$SE, SE_alpha=ivw_mvmr_results$SE[1],
+         cor_total_alpha=cor_total_alpha,
          sigmag2=var(gamma), sigmad2=var(delta))
 }
 

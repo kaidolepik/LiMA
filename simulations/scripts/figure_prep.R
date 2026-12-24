@@ -991,7 +991,7 @@ sim_data <- function(params, sim_filename) {
     
     sim_results <- readRDS(sim_filename) %>%
         lapply(function(sim) data.table(method = sim$method, generate_seed = sim$generate_seed, estimate_seed = sim$estimate_seed, true_total = sim$true_total, true_alpha = sim$true_alpha, total = sim$total, alpha = sim$alpha, 
-                                        SE_total = sim$SE_total, SE_alpha = sim$SE_alpha, SE_total_naive = sim$SE_total_naive, SE_alpha_naive = sim$SE_alpha_naive, sigmag2 = sim$sigmag2, sigmad2 = sim$sigmad2, 
+                                        SE_total = sim$SE_total, SE_alpha = sim$SE_alpha, SE_total_naive = sim$SE_total_naive, SE_alpha_naive = sim$SE_alpha_naive, cor_total_alpha = sim$cor_total_alpha, sigmag2 = sim$sigmag2, sigmad2 = sim$sigmad2, 
                                         sigmaC2 = sim$sigmaC2, sigmac2 = sim$sigmac2, sigmab2 = sim$sigmab2, k_selected = sim$k_selected, pleiotropy = sim$pleiotropy, convergence = sim$convergence, optim_value = sim$optim_value, 
                                         time = sim$time, sigmag2_convergence = sim$sigmag2_convergence, sigmad2_convergence = sim$sigmad2_convergence, sigmag2_bound = sim$sigmag2_bound, sigmad2_bound = sim$sigmad2_bound, is_seed_OK = sim$is_seed_OK)) %>%
         rbindlist(fill = TRUE)
@@ -1027,11 +1027,16 @@ simulations_w_T1E <- list.files(paste0("/Users/kaidolepik/Desktop/Work/PROJECTS_
 dat_all <- rbind(simulations_wo_T1E, simulations_w_T1E)
 
 dat <- distinct(dat_all) %>% # Everything should already be distinct but just in case
+    mutate(cor_total_alpha_naive = cor_total_alpha[method == "naive"][1],
+           .by = c(scenario, purpose, generate_seed, estimate_seed, m, nX, nZ, nY, h2X, total_causal, p_direct, cor_mediated, var_explained_ZtoY, k, k_sig_perc, p_value_mediators, Sigma_type, true_sigmaC2, true_sigmac2, true_sigmab2)) %>%
     mutate(is_cor_OK = ((total - alpha) / k_selected)^2 <= sigmag2 * sigmad2,
            MP = (total - alpha) / total,
-           SE_MP = sqrt(alpha^2/total^2 * (SE_alpha^2/alpha^2 + SE_total^2/total^2)),
+           cov_total_alpha = case_when(method %in% c("naive", "naive_zero") ~ cor_total_alpha * SE_total * SE_alpha,
+                                       grepl("^(original|integrated)", method) ~ SE_alpha^2,
+                                       TRUE ~ 0),
+           SE_MP = sqrt(alpha^2/total^2 * (SE_alpha^2/alpha^2 + SE_total^2/total^2 - 2*cov_total_alpha/(alpha*total))),
            P_MP = 2 * pnorm(-abs(MP / SE_MP)),
-           SE_MP_naive = sqrt(alpha^2/total^2 * (SE_alpha_naive^2/alpha^2 + SE_total_naive^2/total^2)),
+           SE_MP_naive = sqrt(alpha^2/total^2 * (SE_alpha_naive^2/alpha^2 + SE_total_naive^2/total^2 - 2*cor_total_alpha_naive*SE_total_naive*SE_alpha_naive/(alpha*total))),
            P_MP_naive = 2 * pnorm(-abs(MP / SE_MP_naive)),
            method_label_succinct = factor(case_when(method == "naive" ~ "MR+MVMR",
                                                     method == "naive_zero" ~ "MR+MVMR (zeroed out)",

@@ -56,9 +56,10 @@ forest_data <- function(mediators = "Lotta_et_al_2021", mediator_pval_threshold_
     
     dat_forest <- prepare_data_with_annotations(paste0("/Users/kaidolepik/Desktop/Work/PROJECTS_CH/ML_mediated/real_data/results/urblauna/mediation_by_method/", mediators_basename), dat_annotations) %>%
         filter(method %in% c("naive", "integrated_fixed_contained")) %>%
+        mutate(cov_total_alpha = ifelse(method == "naive" | is.na(SE_total) | is.na(SE_alpha), cor_total_alpha[method == "naive"][1] * coalesce(SE_total, SE_total_naive) * coalesce(SE_alpha, SE_alpha_naive), SE_alpha^2), .by = c(exposure_ID, outcome_ID)) %>%
         mutate(SE_total = ifelse(is.na(SE_total), SE_total_naive, SE_total),
                SE_alpha = ifelse(is.na(SE_alpha), SE_alpha_naive, SE_alpha),
-               SE_MP = sqrt(alpha^2/total^2 * (SE_alpha^2/alpha^2 + SE_total^2/total^2)),
+               SE_MP = sqrt(alpha^2/total^2 * (SE_alpha^2/alpha^2 + SE_total^2/total^2 - 2*cov_total_alpha/(alpha*total))),
                P_MP = 2 * pnorm(-abs(MP / SE_MP)),
                MP_lower = MP - 1.96*SE_MP,
                MP_upper = MP + 1.96*SE_MP,
